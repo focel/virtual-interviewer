@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
+import '../../../interviews/presentation/pages/candidate_login_page.dart';
 import 'login_real_page.dart';
 
 class LoginPage extends StatelessWidget {
@@ -62,27 +62,27 @@ class LoginPage extends StatelessWidget {
               const SizedBox(height: 40),
 
               // Test de conexión Supabase
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.orange),
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      'Test de Conexión Supabase',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    ElevatedButton(
-                      onPressed: () => _testSupabaseConnection(context),
-                      child: const Text('Probar Conexión'),
-                    ),
-                  ],
-                ),
-              ),
+              // Container(
+              //   padding: const EdgeInsets.all(16),
+              //   decoration: BoxDecoration(
+              //     color: Colors.white,
+              //     borderRadius: BorderRadius.circular(12),
+              //     border: Border.all(color: Colors.orange),
+              //   ),
+              //   // child: Column(
+              //   //   children: [
+              //   //     const Text(
+              //   //       'Test de Conexión Supabase',
+              //   //       style: TextStyle(fontWeight: FontWeight.bold),
+              //   //     ),
+              //   //     const SizedBox(height: 8),
+              //   //     ElevatedButton(
+              //   //       onPressed: () => _testSupabaseConnection(context),
+              //   //       child: const Text('Probar Conexión'),
+              //   //     ),
+              //   //   ],
+              //   // ),
+              // ),
 
               const SizedBox(height: 20),
 
@@ -144,12 +144,8 @@ class LoginPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
 
-                    _buildUserTypeButton(
-                      context,
-                      'Acceso con Token',
-                      Icons.security,
-                          () => Navigator.pushNamed(context, '/token-access'),
-                    ),
+                    // Botón actualizado para candidatos con token
+                    _buildCandidateTokenButton(context),
                   ],
                 ),
               ),
@@ -197,6 +193,29 @@ class LoginPage extends StatelessWidget {
         icon: Icon(icon),
         label: Text(text),
         style: ElevatedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Nuevo botón especializado para candidatos con token
+  Widget _buildCandidateTokenButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: OutlinedButton.icon(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CandidateLoginPage()),
+        ),
+        icon: const Icon(Icons.vpn_key),
+        label: const Text('Acceso con Código de Candidato'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF6ECCC4),
+          side: const BorderSide(color: Color(0xFF6ECCC4), width: 2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

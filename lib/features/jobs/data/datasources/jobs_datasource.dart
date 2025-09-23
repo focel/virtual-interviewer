@@ -1,4 +1,5 @@
 import '../models/job_model.dart';
+import '../models/job_question_model.dart';
 
 abstract class JobsDataSource {
   Future<List<JobModel>> getAllJobs();
@@ -7,4 +8,5 @@ abstract class JobsDataSource {
     required String description,
   });
   Future<void> deleteJob(int jobId);
+  Future<List<JobQuestionModel>> getJobQuestions(String jobRole);
 }
