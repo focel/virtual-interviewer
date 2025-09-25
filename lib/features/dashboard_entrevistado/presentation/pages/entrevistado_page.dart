@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../interviews/data/datasources/candidates_datasource_impl.dart';
 
-
-
 class EntrevistadoPage extends StatefulWidget {
   const EntrevistadoPage({super.key});
 
@@ -23,46 +21,122 @@ class _EntrevistadoPageState extends State<EntrevistadoPage> {
   @override
   void initState() {
     super.initState();
+    print('🚀 DEBUG [EntrevistadoPage]: initState() llamado');
     _loadCandidateData();
   }
 
   Future<void> _loadCandidateData() async {
+    print('📖 DEBUG [_loadCandidateData]: Iniciando carga de datos del candidato');
+
     setState(() {
       _isLoading = true;
     });
 
     try {
-      // Leer credenciales guardadas
+      // 📍 DEBUG: Leer credenciales guardadas
+      print('🔍 DEBUG: Leyendo credenciales de SharedPreferences...');
       final prefs = await SharedPreferences.getInstance();
       _phone = prefs.getString('candidate_phone');
       _token = prefs.getString('candidate_token');
+      final candidateId = prefs.getInt('candidate_id'); // Si se guardó
 
+      print('📱 DEBUG: Credenciales leídas:');
+      print('   - candidate_phone: "$_phone"');
+      print('   - candidate_token: "$_token"');
+      print('   - candidate_id: "$candidateId"');
+
+      // 📍 DEBUG: Verificar credenciales
       if (_phone == null || _token == null) {
-        // No hay credenciales guardadas, redirigir al login
+        print('❌ DEBUG: Credenciales faltantes - redirigiendo a login');
+        print('   - phone es null: ${_phone == null}');
+        print('   - token es null: ${_token == null}');
+
         if (mounted) {
           Navigator.pushReplacementNamed(context, '/candidate-login');
         }
         return;
       }
 
-      // Obtener entrevistas del candidato
-      final interviews = await _candidatesDataSource.getInterviewsByCandidateCredentials(
+      print('✅ DEBUG: Credenciales válidas encontradas');
+      print('🔍 DEBUG: Llamando getInterviewsByCandidateCredentials...');
+
+      // 📍 DEBUG: Obtener entrevistas del candidato usando JOINs complejos
+
+// POR ESTA SOLUCIÓN:
+// 1. Primero obtener el email del usuario autenticado
+      final userResponse = await _candidatesDataSource.authenticateCandidate(
         phoneNum: _phone!,
         accessToken: _token!,
       );
 
+      if (userResponse == null) {
+        throw Exception('Usuario no encontrado');
+      }
+
+      final userEmail = userResponse['email_user'];
+      print('📧 DEBUG: Email extraído del usuario: "$userEmail"');
+
+// 2. Usar el método que SÍ funciona
+      final interviews = await _candidatesDataSource.getInterviewsByEmail(userEmail);
+
+      print('🎉 DEBUG: Entrevistas obtenidas exitosamente: ${interviews.length}');
+
+      print('📨 DEBUG: Respuesta de getInterviewsByCandidateCredentials:');
+      print('   - Tipo: ${interviews.runtimeType}');
+      print('   - Cantidad de entrevistas: ${interviews.length}');
+      print('   - Datos completos: $interviews');
+
+      // 📍 DEBUG: Procesar respuesta
       setState(() {
         _interviews = interviews;
         _isLoading = false;
 
         // Extraer nombre del candidato de la primera entrevista
         if (interviews.isNotEmpty) {
-          final candidate = interviews.first['users']['candidates'];
-          _candidateName = '${candidate['name']} ${candidate['last_name']}';
+          print('🔍 DEBUG: Extrayendo nombre del candidato...');
+          final firstInterview = interviews.first;
+          print('   - Primera entrevista: $firstInterview');
+          print('   - Clave "users": ${firstInterview['users']}');
+
+          try {
+            final candidate = firstInterview['users']['candidates'];
+            print('   - Datos del candidato: $candidate');
+            _candidateName = '${candidate['name']} ${candidate['last_name']}';
+            print('✅ DEBUG: Nombre extraído: "$_candidateName"');
+          } catch (e) {
+            print('💥 DEBUG: Error al extraer nombre del candidato: $e');
+            print('💡 DEBUG: Estructura no es la esperada');
+          }
+        } else {
+          print('⚠️ DEBUG: No hay entrevistas para procesar nombre');
         }
       });
 
+      // 📍 DEBUG: Estado final
+      print('🎉 DEBUG: Carga completada exitosamente');
+      print('   - Total entrevistas cargadas: ${_interviews.length}');
+      print('   - Nombre del candidato: "$_candidateName"');
+
     } catch (e) {
+      print('💥 DEBUG [_loadCandidateData]: Error: ${e.toString()}');
+      print('💥 DEBUG: Tipo de error: ${e.runtimeType}');
+      print('💥 DEBUG: Stack trace: ${StackTrace.current}');
+
+      // 📍 DEBUG: Fallback - intentar método alternativo
+      print('🔄 DEBUG: Intentando método alternativo con getInterviewsByEmail...');
+
+      try {
+        // Necesitamos el email - intentar extraerlo de algún lado o usar un método diferente
+        print('⚠️ DEBUG: No tenemos email guardado para método alternativo');
+        print('💡 DEBUG: Posibles soluciones:');
+        print('   1. Guardar email en login');
+        print('   2. Buscar candidato por phone/token en tabla candidates');
+        print('   3. Revisar JOINs en getInterviewsByCandidateCredentials');
+
+      } catch (fallbackError) {
+        print('💥 DEBUG: Error en fallback también: $fallbackError');
+      }
+
       setState(() {
         _isLoading = false;
       });
@@ -79,9 +153,14 @@ class _EntrevistadoPageState extends State<EntrevistadoPage> {
   }
 
   Future<void> _logout() async {
+    print('🚪 DEBUG [_logout]: Cerrando sesión...');
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('candidate_phone');
     await prefs.remove('candidate_token');
+    await prefs.remove('candidate_id'); // Limpiar ID también
+
+    print('✅ DEBUG: Credenciales limpiadas de SharedPreferences');
 
     if (mounted) {
       Navigator.pushReplacementNamed(context, '/');
@@ -98,6 +177,11 @@ class _EntrevistadoPageState extends State<EntrevistadoPage> {
 
   @override
   Widget build(BuildContext context) {
+    print('🎨 DEBUG [build]: Construyendo UI');
+    print('   - _isLoading: $_isLoading');
+    print('   - _interviews.length: ${_interviews.length}');
+    print('   - _candidateName: "$_candidateName"');
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F1EB),
       appBar: AppBar(
@@ -224,6 +308,7 @@ class _EntrevistadoPageState extends State<EntrevistadoPage> {
                   separatorBuilder: (context, index) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final interview = _interviews[index];
+                    print('🃏 DEBUG [ListView]: Construyendo card para entrevista $index: ${interview['id_interview']}');
                     return _buildInterviewCard(interview);
                   },
                 ),
@@ -269,9 +354,15 @@ class _EntrevistadoPageState extends State<EntrevistadoPage> {
   }
 
   Widget _buildInterviewCard(Map<String, dynamic> interview) {
+    print('🃏 DEBUG [_buildInterviewCard]: Procesando entrevista: $interview');
+
     final job = interview['jobs'];
     final isComplete = interview['is_complete'] ?? false;
     final createdAt = DateTime.parse(interview['timestamp_created']);
+
+    print('   - Job data: $job');
+    print('   - Is complete: $isComplete');
+    print('   - Created at: $createdAt');
 
     return Card(
       elevation: 2,
@@ -379,6 +470,8 @@ class _EntrevistadoPageState extends State<EntrevistadoPage> {
   }
 
   Widget _buildNoInterviewsWidget() {
+    print('🚫 DEBUG [_buildNoInterviewsWidget]: Mostrando widget de "no hay entrevistas"');
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -411,7 +504,8 @@ class _EntrevistadoPageState extends State<EntrevistadoPage> {
   }
 
   void _startInterview(Map<String, dynamic> interview) {
-    // TODO: Implementar página de entrevista
+    print('🎬 DEBUG [_startInterview]: Intentando iniciar entrevista: ${interview['id_interview']}');
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(

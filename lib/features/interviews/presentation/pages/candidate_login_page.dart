@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../interviews/data/datasources/candidates_datasource_impl.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // AGREGAR IMPORT
-
-
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CandidateLoginPage extends StatefulWidget {
   const CandidateLoginPage({super.key});
@@ -28,7 +26,10 @@ class _CandidateLoginPageState extends State<CandidateLoginPage> {
   }
 
   Future<void> _authenticateCandidate() async {
+    print('🚀 DEBUG: Iniciando autenticación de candidato');
+
     if (!_formKey.currentState!.validate()) {
+      print('❌ DEBUG: Validación de formulario falló');
       return;
     }
 
@@ -40,23 +41,68 @@ class _CandidateLoginPageState extends State<CandidateLoginPage> {
       final phone = _phoneController.text.trim();
       final token = _tokenController.text.trim().toUpperCase();
 
+      // 📍 DEBUG: Variables de entrada
+      print('📱 DEBUG: Phone ingresado: "$phone"');
+      print('🔑 DEBUG: Token ingresado: "$token"');
+      print('📏 DEBUG: Longitud del token: ${token.length}');
+
+      // 📍 DEBUG: Antes de la llamada al datasource
+      print('🔍 DEBUG: Llamando authenticateCandidate con:');
+      print('   - phoneNum: "$phone"');
+      print('   - accessToken: "$token"');
+
       final user = await _candidatesDataSource.authenticateCandidate(
         phoneNum: phone,
         accessToken: token,
       );
 
+      // 📍 DEBUG: Respuesta del datasource
+      print('📨 DEBUG: Respuesta de authenticateCandidate:');
+      print('📨 DEBUG: Tipo de respuesta: ${user.runtimeType}');
+
       if (user != null) {
-        // Guardar credenciales en SharedPreferences
+        print('✅ DEBUG: Usuario encontrado (Map):');
+        print('   - Contenido completo: $user');
+        print('   - ID: ${user['id_candidate']}');
+        print('   - Nombre: ${user['name']}');
+        print('   - Email: ${user['email']}');
+        print('   - Teléfono: ${user['phone_num']}');
+        print('   - Token: ${user['access_token']}');
+      } else {
+        print('❌ DEBUG: Usuario es NULL - credenciales incorrectas');
+      }
+
+      if (user != null) {
+        // 📍 DEBUG: Antes de guardar en SharedPreferences
+        final candidateId = user['id_candidate'];
+        print('💾 DEBUG: Guardando en SharedPreferences:');
+        print('   - candidate_phone: "$phone"');
+        print('   - candidate_token: "$token"');
+        print('   - candidate_id: "$candidateId"');
+
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('candidate_phone', phone);
         await prefs.setString('candidate_token', token);
+        // ⭐ CRÍTICO: También guardamos el ID del candidato
+        await prefs.setInt('candidate_id', candidateId ?? 0);
+
+        // 📍 DEBUG: Verificar que se guardó correctamente
+        final savedPhone = prefs.getString('candidate_phone');
+        final savedToken = prefs.getString('candidate_token');
+        final savedId = prefs.getInt('candidate_id');
+
+        print('✅ DEBUG: Verificación de guardado en SharedPreferences:');
+        print('   - candidate_phone guardado: "$savedPhone"');
+        print('   - candidate_token guardado: "$savedToken"');
+        print('   - candidate_id guardado: "$savedId"');
 
         if (mounted) {
-          // Login exitoso - navegar a página de candidato
+          print('🧭 DEBUG: Navegando a /entrevistado');
           Navigator.pushReplacementNamed(context, '/entrevistado');
         }
       } else {
         if (mounted) {
+          print('⚠️ DEBUG: Mostrando SnackBar de error - credenciales incorrectas');
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Teléfono o código incorrecto'),
@@ -66,6 +112,9 @@ class _CandidateLoginPageState extends State<CandidateLoginPage> {
         }
       }
     } catch (e) {
+      print('💥 DEBUG: Error en autenticación: ${e.toString()}');
+      print('💥 DEBUG: Tipo de error: ${e.runtimeType}');
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -75,11 +124,13 @@ class _CandidateLoginPageState extends State<CandidateLoginPage> {
         );
       }
     } finally {
+      print('🏁 DEBUG: Finalizando autenticación (isLoading = false)');
       setState(() {
         _isLoading = false;
       });
     }
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
