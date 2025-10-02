@@ -265,6 +265,22 @@ class CandidatesDataSourceImpl implements CandidatesDataSource {
     }
   }
 
+  // Agregar este método en candidates_datasource_impl.dart
+  Future<String> getJobRoleById(int jobId) async {
+    try {
+      final response = await supabase
+          .from('jobs')
+          .select('job_role')
+          .eq('id_job', jobId)
+          .single();
+
+      return response['job_role'] as String;
+    } catch (e) {
+      return 'Job Role'; // Fallback
+    }
+  }
+
+
   // Método para validar phone + token del candidato (Paso 2)
   Future<bool> validateCandidateCredentials({
     required String email,

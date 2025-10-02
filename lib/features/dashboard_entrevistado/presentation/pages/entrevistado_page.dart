@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../interviews/data/datasources/candidates_datasource_impl.dart';
 
+import '../../../interviews/presentation/pages/interview_sesion_page.dart';
+
+
+
 class EntrevistadoPage extends StatefulWidget {
   const EntrevistadoPage({super.key});
 
@@ -504,16 +508,30 @@ class _EntrevistadoPageState extends State<EntrevistadoPage> {
   }
 
   void _startInterview(Map<String, dynamic> interview) {
-    print('🎬 DEBUG [_startInterview]: Intentando iniciar entrevista: ${interview['id_interview']}');
+    print('🎬 DEBUG [_startInterview]: Iniciando entrevista: ${interview['id_interview']}');
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Iniciando entrevista para ${interview['jobs']['job_role']}...\n'
-                'Funcionalidad próximamente disponible'
+    // Extraer datos de la entrevista
+    final interviewId = interview['id_interview'] as int;
+    final jobRole = interview['jobs']['job_role'] as String;
+    final candidateName = _candidateName.isNotEmpty
+        ? _candidateName
+        : 'Candidato'; // Fallback si no hay nombre
+
+    print('📝 DEBUG: Datos para InterviewSessionPage:');
+    print('   - interviewId: $interviewId');
+    print('   - jobRole: "$jobRole"');
+    print('   - candidateName: "$candidateName"');
+
+    // Navegar a la página de entrevista
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => InterviewSessionPage(
+          interviewId: interviewId,
+          jobRole: jobRole,
+          candidateName: candidateName,
+          interviewData: interview,
         ),
-        backgroundColor: Colors.blue,
       ),
     );
-  }
-}
+  }}
